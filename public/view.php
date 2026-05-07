@@ -29,10 +29,10 @@ if (!$doc) {
 
 // ── Scheduled publishing gate ────────────────────────────────────────
 // If publish_at is set and is in the future, show a "not yet available"
-// message instead of the document body. We use PHP's date() so the
-// comparison respects the America/Chicago timezone set in bootstrap.php.
+// message instead of the document body. Uses strtotime()-based comparison
+// so it handles any stored datetime format safely.
 
-if ($doc['publish_at'] !== null && $doc['publish_at'] > date('Y-m-d H:i:s')) {
+if (is_publish_at_future($doc['publish_at'])) {
     http_response_code(403);
     render_header('Not yet available');
     ?>

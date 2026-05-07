@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($title === '' || $body === '') {
             $error = 'Title and body are required.';
         } else {
-            $publishAtValue = $publishAt !== '' ? $publishAt : null;
+            $publishAtValue = normalize_datetime($publishAt);
 
             $stmt = db()->prepare('
                 INSERT INTO documents (title, body, created_by, publish_at)
@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'update_schedule') {
         $docId = (int) ($_POST['doc_id'] ?? 0);
         $publishAt = trim($_POST['publish_at'] ?? '');
-        $publishAtValue = $publishAt !== '' ? $publishAt : null;
+        $publishAtValue = normalize_datetime($publishAt);
 
         $stmt = db()->prepare('SELECT * FROM documents WHERE id = ?');
         $stmt->execute([$docId]);

@@ -46,3 +46,31 @@ function random_token(int $bytes = 16): string {
 function h(string $s): string {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 }
+
+/**
+ * Normalize a datetime string (e.g. from a datetime-local input "2026-05-10T14:00")
+ * into a consistent "Y-m-d H:i:s" format suitable for storage and comparison.
+ * Returns null if the input is blank or unparseable.
+ */
+function normalize_datetime(string $raw): ?string {
+    $raw = trim($raw);
+    if ($raw === '') {
+        return null;
+    }
+    $ts = strtotime($raw);
+    if ($ts === false) {
+        return null;
+    }
+    return date('Y-m-d H:i:s', $ts);
+}
+
+/**
+ * Check whether a publish_at value represents a future datetime.
+ * Returns false for null (immediately published) or past datetimes.
+ */
+function is_publish_at_future(?string $publishAt): bool {
+    if ($publishAt === null) {
+        return false;
+    }
+    return strtotime($publishAt) > time();
+}

@@ -106,9 +106,8 @@ test('document with future publish_at is hidden from recipient view', function (
     assert_true($doc !== false, 'share should resolve');
     assert_true($doc['publish_at'] !== null, 'publish_at should be set');
 
-    // Simulate the gate logic from view.php:
-    $isHidden = $doc['publish_at'] > date('Y-m-d H:i:s');
-    assert_true($isHidden, 'document with future publish_at should be hidden');
+    // Use the same gate function as view.php:
+    assert_true(is_publish_at_future($doc['publish_at']), 'document with future publish_at should be hidden');
 });
 
 test('document with past publish_at is visible to recipient view', function () {
@@ -119,9 +118,8 @@ test('document with past publish_at is visible to recipient view', function () {
     $doc = resolve_share($token);
     assert_true($doc !== false, 'share should resolve');
 
-    // Simulate the gate logic from view.php:
-    $isHidden = $doc['publish_at'] > date('Y-m-d H:i:s');
-    assert_true(!$isHidden, 'document with past publish_at should be visible');
+    // Use the same gate function as view.php:
+    assert_true(!is_publish_at_future($doc['publish_at']), 'document with past publish_at should be visible');
 });
 
 test('document with null publish_at is visible to recipient view', function () {
@@ -132,9 +130,29 @@ test('document with null publish_at is visible to recipient view', function () {
     assert_true($doc !== false, 'share should resolve');
     assert_true($doc['publish_at'] === null, 'publish_at should be null');
 
-    // null publish_at means immediately available (the gate condition is skipped)
-    $isHidden = $doc['publish_at'] !== null && $doc['publish_at'] > date('Y-m-d H:i:s');
-    assert_true(!$isHidden, 'document with null publish_at should be visible');
+    // null publish_at means immediately available:
+    assert_true(!is_publish_at_future($doc['publish_at']), 'document with null publish_at should be visible');
+});
+
+test('datetime-local T-format publish_at is handled correctly', function () {
+    // datetime-local inputs submit values like "2099-12-31T23:59" — verify
+    // that normalize_datetime converts this and the gate works properly.
+    $rawFuture = '2099-12-31T23:59';
+    $normalized = normalize_datetime($rawFuture);
+    assert_true($normalized !== null, 'normalize_datetime should parse T-format');
+    assert_true($normalized === '2099-12-31 23:59:00', 'should normalize to Y-m-d H:i:s, got: ' . $normalized);
+
+    // Insert with normalized value and confirm the gate hides it:
+    $docId = insert_doc('T-Format Doc', 'body', $normalized);
+    $token = insert_share($docId);
+    $doc = resolve_share($token);
+    assert_true(is_publish_at_future($doc['publish_at']), 'far-future T-format doc should be hidden');
+
+    // Also test a past T-format value:
+    $rawPast = '2020-01-01T00:00';
+    $normalizedPast = normalize_datetime($rawPast);
+    assert_true($normalizedPast === '2020-01-01 00:00:00', 'past T-format should normalize, got: ' . $normalizedPast);
+    assert_true(!is_publish_at_future($normalizedPast), 'past T-format should not be future');
 });
 
 test('updating publish_at writes an audit_log entry', function () {
