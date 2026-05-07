@@ -35,10 +35,12 @@ if (!$doc) {
 if (is_publish_at_future($doc['publish_at'])) {
     http_response_code(403);
     render_header('Not yet available');
+    $formattedDate = date('F j, Y \a\t g:i A', strtotime($doc['publish_at']));
     ?>
     <div class="centered-message">
         <h1>This document is not yet available</h1>
-        <p>The author has scheduled this document for a future date. Please check back later.</p>
+        <p>It will be available after <?= h($formattedDate) ?>.</p>
+        <p>Please check back later.</p>
     </div>
     <?php
     render_footer();

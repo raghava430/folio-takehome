@@ -155,6 +155,23 @@ test('datetime-local T-format publish_at is handled correctly', function () {
     assert_true(!is_publish_at_future($normalizedPast), 'past T-format should not be future');
 });
 
+test('future scheduled recipient page shows the "not yet available" message with formatted date', function () {
+    $future = '2026-05-14 10:55:00';
+    $docId = insert_doc('Future Test Doc', 'body', $future);
+    $token = insert_share($docId);
+
+    // Capture output of view.php for this token
+    $cmd = sprintf(
+        'php -r %s',
+        escapeshellarg('$_GET["token"] = "' . $token . '"; include "' . __DIR__ . '/../public/view.php";')
+    );
+    $output = shell_exec($cmd);
+
+    assert_true(str_contains($output, 'This document is not yet available'), 'Should contain main message');
+    assert_true(str_contains($output, 'It will be available after May 14, 2026 at 10:55 AM'), 'Should contain formatted date');
+    assert_true(str_contains($output, 'Please check back later'), 'Should contain footer message');
+});
+
 test('updating publish_at writes an audit_log entry', function () {
     $docId = insert_doc('Audit Test Doc', 'body');
     $newSchedule = date('Y-m-d H:i:s', strtotime('+7 days'));
